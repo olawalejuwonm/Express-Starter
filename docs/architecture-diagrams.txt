@@ -1,0 +1,276 @@
+# Express-Starter Architecture Diagrams
+
+## System Architecture Overview
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                              CLIENT APPLICATIONS                              │
+│                      (Web, Mobile, Desktop, Third-Party)                      │
+└────────────────────────────────┬──────────────────────────────────────────────┘
+                                 │ HTTPS/REST API
+                                 ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                         EXPRESS.JS APPLICATION                                │
+│                                                                               │
+│  ┌─────────────────────────────────────────────────────────────────────┐   │
+│  │                    MIDDLEWARE LAYER                                  │   │
+│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────────────┐   │   │
+│  │  │   CORS   │  │  Helmet  │  │  Morgan  │  │  Authentication  │   │   │
+│  │  │          │  │ Security │  │  Logger  │  │   (JWT/Passport) │   │   │
+│  │  └──────────┘  └──────────┘  └──────────┘  └──────────────────┘   │   │
+│  └─────────────────────────────────────────────────────────────────────┘   │
+│                                                                               │
+│  ┌─────────────────────────────────────────────────────────────────────┐   │
+│  │                    PRESENTATION LAYER                                │   │
+│  │                                                                       │   │
+│  │  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐    │   │
+│  │  │  Auth Routes    │  │  User Routes    │  │  File Routes    │    │   │
+│  │  │  /api/v1/auth   │  │  /api/v1/user   │  │  /api/v1/file   │    │   │
+│  │  └────────┬────────┘  └────────┬────────┘  └────────┬────────┘    │   │
+│  │           │                     │                     │              │   │
+│  │           ▼                     ▼                     ▼              │   │
+│  │  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐    │   │
+│  │  │ Auth Controller │  │ User Controller │  │ File Controller │    │   │
+│  │  └────────┬────────┘  └────────┬────────┘  └────────┬────────┘    │   │
+│  └───────────┼──────────────────────┼──────────────────────┼──────────┘   │
+│              │                      │                      │                │
+│  ┌───────────┼──────────────────────┼──────────────────────┼──────────┐   │
+│  │           │    APPLICATION LAYER │                      │           │   │
+│  │           │                      │                      │           │   │
+│  │  ┌────────▼────────┐    ┌───────▼────────┐    ┌───────▼────────┐  │   │
+│  │  │  Auth Guards    │    │  User Guards   │    │  File Guards   │  │   │
+│  │  │  (canLogin,     │    │  (canFetch,    │    │  (canUpload,   │  │   │
+│  │  │   canRegister)  │    │   canUpdate)   │    │   canDelete)   │  │   │
+│  │  └────────┬────────┘    └───────┬────────┘    └───────┬────────┘  │   │
+│  │           │                     │                      │           │   │
+│  │  ┌────────▼────────┐    ┌───────▼────────┐    ┌───────▼────────┐  │   │
+│  │  │   Auth DTOs     │    │   User DTOs    │    │   File DTOs    │  │   │
+│  │  │  (Validation)   │    │  (Validation)  │    │  (Validation)  │  │   │
+│  │  └─────────────────┘    └────────────────┘    └────────────────┘  │   │
+│  └───────────┬──────────────────────┬──────────────────────┬──────────┘   │
+│              │                      │                      │                │
+│  ┌───────────┼──────────────────────┼──────────────────────┼──────────┐   │
+│  │           │      DOMAIN LAYER    │                      │           │   │
+│  │           │                      │                      │           │   │
+│  │  ┌────────▼────────┐    ┌───────▼────────┐    ┌───────▼────────┐  │   │
+│  │  │  Auth Service   │    │  User Service  │    │  File Service  │  │   │
+│  │  │  (Business      │    │  (Business     │    │  (Business     │  │   │
+│  │  │   Logic)        │    │   Logic)       │    │   Logic)       │  │   │
+│  │  └────────┬────────┘    └───────┬────────┘    └───────┬────────┘  │   │
+│  │           │                     │                      │           │   │
+│  │  ┌────────▼────────┐    ┌───────▼────────┐    ┌───────▼────────┐  │   │
+│  │  │  User Schema    │    │  User Schema   │    │  File Schema   │  │   │
+│  │  │  (Mongoose)     │    │  (Mongoose)    │    │  (Mongoose)    │  │   │
+│  │  └────────┬────────┘    └───────┬────────┘    └───────┬────────┘  │   │
+│  └───────────┼──────────────────────┼──────────────────────┼──────────┘   │
+│              │                      │                      │                │
+│  ┌───────────┼──────────────────────┼──────────────────────┼──────────┐   │
+│  │           │  INFRASTRUCTURE LAYER│                      │           │   │
+│  │           │                      │                      │           │   │
+│  │  ┌────────▼──────────────────────▼──────────────────────▼────────┐  │   │
+│  │  │              DATABASE ACCESS (Mongoose ORM)                    │  │   │
+│  │  │    ┌────────────┐  ┌────────────┐  ┌────────────────────┐    │  │   │
+│  │  │    │   Query    │  │  Response  │  │  Utility Helpers   │    │  │   │
+│  │  │    │  Builders  │  │  Formatters│  │  (JWT, Tokens)     │    │  │   │
+│  │  │    └────────────┘  └────────────┘  └────────────────────┘    │  │   │
+│  │  └────────────────────────────┬───────────────────────────────────┘  │   │
+│  └───────────────────────────────┼───────────────────────────────────────┘   │
+└────────────────────────────────┬─┼───────────────────────────────────────────┘
+                                 │ │
+                    ┌────────────▼─▼──────────────┐
+                    │      EXTERNAL SERVICES       │
+                    │  ┌─────────────────────┐    │
+                    │  │  MongoDB Database   │    │
+                    │  └─────────────────────┘    │
+                    │  ┌─────────────────────┐    │
+                    │  │  Cloudinary (Files) │    │
+                    │  └─────────────────────┘    │
+                    │  ┌─────────────────────┐    │
+                    │  │  Novu (Notifs)      │    │
+                    │  └─────────────────────┘    │
+                    │  ┌─────────────────────┐    │
+                    │  │  SMTP (Email)       │    │
+                    │  └─────────────────────┘    │
+                    │  ┌─────────────────────┐    │
+                    │  │  Google OAuth       │    │
+                    │  └─────────────────────┘    │
+                    └──────────────────────────────┘
+```
+
+## Feature Module Architecture (Domain-Driven Design)
+
+```
+┌────────────────────────────────────────────────────────────────┐
+│                     FEATURE MODULE STRUCTURE                    │
+│                        (e.g., User Feature)                     │
+├────────────────────────────────────────────────────────────────┤
+│                                                                 │
+│  ┌────────────────────────────────────────────────────────┐   │
+│  │  1. CONTROLLER (controller.ts)                          │   │
+│  │     ├─ HTTP Request Handling                            │   │
+│  │     ├─ Route Definitions (GET, POST, PUT, DELETE)       │   │
+│  │     ├─ Request/Response Formatting                      │   │
+│  │     └─ Delegates to Service Layer                       │   │
+│  └────────────────────────────────────────────────────────┘   │
+│                           │                                     │
+│                           │ calls                               │
+│                           ▼                                     │
+│  ┌────────────────────────────────────────────────────────┐   │
+│  │  2. GUARD (guard.ts)                                    │   │
+│  │     ├─ Authentication Checks                            │   │
+│  │     ├─ Authorization Logic                              │   │
+│  │     ├─ Permission Validation                            │   │
+│  │     └─ Query Scoping (Row-Level Security)              │   │
+│  └────────────────────────────────────────────────────────┘   │
+│                           │                                     │
+│                           │ validates                           │
+│                           ▼                                     │
+│  ┌────────────────────────────────────────────────────────┐   │
+│  │  3. DTO (dto.ts)                                        │   │
+│  │     ├─ Request Data Structure                           │   │
+│  │     ├─ Response Data Structure                          │   │
+│  │     ├─ Validation Rules (class-validator)              │   │
+│  │     └─ Type Safety                                      │   │
+│  └────────────────────────────────────────────────────────┘   │
+│                           │                                     │
+│                           │ validated data                      │
+│                           ▼                                     │
+│  ┌────────────────────────────────────────────────────────┐   │
+│  │  4. SERVICE (service.ts)                                │   │
+│  │     ├─ Business Logic Implementation                    │   │
+│  │     ├─ Database Operations                              │   │
+│  │     ├─ Data Transformation                              │   │
+│  │     ├─ External Service Integration                     │   │
+│  │     └─ Error Handling                                   │   │
+│  └────────────────────────────────────────────────────────┘   │
+│                           │                                     │
+│                           │ uses                                │
+│                           ▼                                     │
+│  ┌────────────────────────────────────────────────────────┐   │
+│  │  5. SCHEMA (schema.ts)                                  │   │
+│  │     ├─ Domain Model Definition                          │   │
+│  │     ├─ Mongoose Schema (Typegoose decorators)          │   │
+│  │     ├─ Validation Rules                                 │   │
+│  │     ├─ Relationships (refs)                             │   │
+│  │     ├─ Plugins (passport, validators)                   │   │
+│  │     └─ Business Rules                                   │   │
+│  └────────────────────────────────────────────────────────┘   │
+│                           │                                     │
+│                           │ persists to                         │
+│                           ▼                                     │
+│                     MongoDB Database                            │
+│                                                                 │
+└────────────────────────────────────────────────────────────────┘
+```
+
+## Request/Response Flow
+
+```
+┌──────────────────────────────────────────────────────────────────────────┐
+│                       COMPLETE REQUEST LIFECYCLE                          │
+└──────────────────────────────────────────────────────────────────────────┘
+
+ CLIENT                                                               SERVER
+   │
+   │  HTTP Request
+   │  POST /api/v1/user
+   │  Headers: { Authorization: "Bearer <token>" }
+   │  Body: { firstName: "John", lastName: "Doe" }
+   │
+   └──────────────────────────────────────────────────────────┐
+                                                               ▼
+                                                    ┌─────────────────────┐
+                                                    │  1. CORS Middleware │
+                                                    │  (Allow request)    │
+                                                    └──────────┬──────────┘
+                                                               ▼
+                                                    ┌─────────────────────┐
+                                                    │ 2. Helmet Middleware│
+                                                    │ (Security headers)  │
+                                                    └──────────┬──────────┘
+                                                               ▼
+                                                    ┌─────────────────────┐
+                                                    │ 3. Body Parser      │
+                                                    │ (Parse JSON)        │
+                                                    └──────────┬──────────┘
+                                                               ▼
+                                                    ┌─────────────────────┐
+                                                    │ 4. Morgan Logger    │
+                                                    │ (Log request)       │
+                                                    └──────────┬──────────┘
+                                                               ▼
+                                                    ┌─────────────────────┐
+                                                    │ 5. Route Matching   │
+                                                    │ /api/v1/user → User │
+                                                    └──────────┬──────────┘
+                                                               ▼
+                                                    ┌─────────────────────┐
+                                                    │ 6. User Controller  │
+                                                    │ router.put('/')     │
+                                                    └──────────┬──────────┘
+                                                               ▼
+                                                    ┌─────────────────────┐
+                                                    │ 7. Authentication   │
+                                                    │ authenticateCheck() │
+                                                    │ - Verify JWT token  │
+                                                    │ - Decode user ID    │
+                                                    │ - Fetch user from DB│
+                                                    └──────────┬──────────┘
+                                                               ▼
+                                                    ┌─────────────────────┐
+                                                    │ 8. Authorization    │
+                                                    │ canFetchProfile()   │
+                                                    │ - Check permissions │
+                                                    │ - Return query scope│
+                                                    └──────────┬──────────┘
+                                                               ▼
+                                                    ┌─────────────────────┐
+                                                    │ 9. DTO Validation   │
+                                                    │ validateDTO(...)    │
+                                                    │ - Validate input    │
+                                                    │ - Transform data    │
+                                                    └──────────┬──────────┘
+                                                               ▼
+                                                    ┌─────────────────────┐
+                                                    │ 10. Service Layer   │
+                                                    │ UserService.update()│
+                                                    │ - Business logic    │
+                                                    │ - DB operation      │
+                                                    └──────────┬──────────┘
+                                                               ▼
+                                                    ┌─────────────────────┐
+                                                    │ 11. Mongoose Model  │
+                                                    │ UserModel.findOne() │
+                                                    │ - Execute query     │
+                                                    └──────────┬──────────┘
+                                                               ▼
+                                                    ┌─────────────────────┐
+                                                    │ 12. MongoDB         │
+                                                    │ - Read/Write data   │
+                                                    └──────────┬──────────┘
+                                                               ▼
+                                                    ┌─────────────────────┐
+                                                    │ 13. Response Format │
+                                                    │ serviceSuccess()    │
+                                                    │ response(res, ...)  │
+                                                    └──────────┬──────────┘
+   ┌───────────────────────────────────────────────────────────┘
+   ▼
+   │  HTTP Response
+   │  Status: 200 OK
+   │  Body: {
+   │    "statusCode": 200,
+   │    "message": "User updated successfully",
+   │    "data": { "id": "...", "firstName": "John", ... }
+   │  }
+   │
+ CLIENT
+
+Note: If error occurs at any step, it's caught by the global error handler
+```
+
+---
+
+These diagrams provide visual representation of the Express-Starter architecture
+and can be used alongside the main ARCHITECTURE.md documentation for better
+understanding of the system design and data flow.

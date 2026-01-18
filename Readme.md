@@ -1,6 +1,8 @@
 Awesome Template for Bootstrapping Nodejs Express API.
 Follows a domain driven architecture
 
+📖 **[View Detailed Architecture Documentation](./ARCHITECTURE.md)**
+
 # Features
 - TEMPLATE GENERATOR
 - Auth Setup
