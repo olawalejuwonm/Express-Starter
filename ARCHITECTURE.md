@@ -1,5 +1,7 @@
 # Express-Starter Architecture Documentation
 
+> 📊 **Visual Diagrams**: See [architecture-diagrams.txt](./docs/architecture-diagrams.txt) for detailed ASCII diagrams of the system architecture, request flow, and security layers.
+
 ## Table of Contents
 1. [Overview](#overview)
 2. [Architectural Pattern](#architectural-pattern)
